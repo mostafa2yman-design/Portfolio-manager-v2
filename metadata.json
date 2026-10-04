@@ -1,0 +1,8 @@
+{
+  "name": " Portfolio Manager v2",
+  "description": "تطوير تطبيق لإدارة محفظة التمويل متناهي الصغر ",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": []
+}
