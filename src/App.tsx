@@ -655,25 +655,6 @@ export default function App() {
               </div>
             </div>
 
-            {Object.keys(client).filter(k => 
-              !['id', 'name', 'phone', 'address', 'business', 'accountNumber', 'productCode', 'loanAmount', 'installment', 'duration', 'delayDays', 'arrearsAmount', 'legacyDelayDays', 'legacyArrearsAmount', 'disbursalDate', 'endDate', 'clientType', 'legacyEntryDate', 'collectedArrears', 'currentLoanBalance', 'notes'].includes(k) && client[k] !== undefined && client[k] !== ''
-            ).length > 0 && (
-              <div className="mt-4 pt-4 border-t border-slate-100">
-                <label className="text-xs font-bold text-slate-500 mb-2 block">بيانات إضافية:</label>
-                <div className="space-y-2 max-h-32 overflow-y-auto custom-scrollbar pr-2">
-                  {Object.keys(client)
-                    .filter(k => !['id', 'name', 'phone', 'address', 'business', 'accountNumber', 'productCode', 'loanAmount', 'installment', 'duration', 'delayDays', 'arrearsAmount', 'legacyDelayDays', 'legacyArrearsAmount', 'disbursalDate', 'endDate', 'clientType', 'legacyEntryDate', 'collectedArrears', 'currentLoanBalance', 'notes'].includes(k) && client[k] !== undefined && client[k] !== '')
-                    .map(k => (
-                      <div key={k} className="flex justify-between items-center py-1.5 border-b border-slate-50 last:border-0">
-                        <span className="text-[10px] text-slate-400 max-w-[120px] truncate" title={k}>{k}</span>
-                        <span className="text-xs font-medium text-slate-700 text-right">{client[k]}</span>
-                      </div>
-                    ))
-                  }
-                </div>
-              </div>
-            )}
-
             <div className="mt-4 pt-4 border-t border-slate-100">
               <div className="flex justify-between items-center mb-2">
                 <label className="text-xs font-bold text-slate-500">معلومات عن العميل:</label>
