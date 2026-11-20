@@ -930,19 +930,6 @@ export const AdvancedAnalyticsScreen: React.FC<AdvancedAnalyticsScreenProps> = (
         </div>
       </div>
 
-      {/* Unified Client Breakdown (Fixed Across All Portfolio Segmentations) */}
-      {clients.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-sm">
-          <StandardAgingBreakdown
-            agingBuckets={totalPortfolioAgingBuckets}
-            title="تقسيم العملاء الثابت لإجمالي المحفظة (المعيار الموحد لكافة التقسيمات):"
-            totalCount={clients.length}
-            totalBalance={totalPortfolioBalance}
-            subtitle="التقسيم الإلزامي الموحد: عملاء منتظمون، متأخرون 1-2 يوم، متأخرون 3 : 30 يوم، متأخرون 31 : 60 يوم، متأخرون 61 : 90 يوم، ومتأخرون أكثر من 90 يوم (عدداً وقيمة)"
-          />
-        </div>
-      )}
-
       {/* Empty State warning */}
       {clients.length === 0 && (
         <div className="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center flex flex-col items-center justify-center gap-3">
