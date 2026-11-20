@@ -560,7 +560,7 @@ const TasksScreen = ({ clients, completedTasks, setCompletedTasks, setViewingCli
                onChange={(e) => setTaskNotes(e.target.value)}
             />
             <div className="flex gap-3">
-              <buttononClick={handleCompleteTask} className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl text-sm transition shadow-md">حفظ وإتمام</button>
+              <button onClick={handleCompleteTask} className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl text-sm transition shadow-md">حفظ وإتمام</button>
               <button
                 onClick={() => { setCompletingTask(null); setTaskNotes(''); }} 
                 className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition"
@@ -1319,7 +1319,7 @@ export default function App() {
 
              <div>
                 <label className="text-xs text-slate-500 block mb-1">الموقع الجغرافي للنشاط</label>
-                <buttontype="button" onClick={handleGetLocation} className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-lg text-sm flex justify-center items-center gap-2 transition">
+                <button type="button" onClick={handleGetLocation} className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-lg text-sm flex justify-center items-center gap-2 transition">
                   <MapPin size={16} /> 
                   {isLocating ? 'جاري التحديد...' : (formData.location ? 'تم التحديد ✓' : 'تحديد الموقع')}
                 </button>
@@ -1856,7 +1856,7 @@ ${reqStr}`;
                   <a href={`tel:${client.phone}`} className="flex-1 bg-green-50 hover:bg-green-100 text-green-700 py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-[10px] transition">
                     <PhoneCall size={14} /> إتصال
                   </a>
-                  <buttononClick={() => openEditModal(client)} className="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-700 py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-[10px] transition">
+                  <button onClick={() => openEditModal(client)} className="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-700 py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-[10px] transition">
                     تعديل
                   </button>
                 </div>
@@ -1964,13 +1964,13 @@ ${reqStr}`;
               </div>
 
               <div className="flex gap-3 mt-6">
-                <buttononClick={handleDeleteClient} className="py-2.5 px-4 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl font-bold text-sm transition" title="حذف العميل">
+                <button onClick={handleDeleteClient} className="py-2.5 px-4 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl font-bold text-sm transition" title="حذف العميل">
                   <Trash2 size={18} />
                 </button>
-                <buttononClick={() => {setEditingClient(null); setEditFormData(null);}} className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm transition">
+                <button onClick={() => {setEditingClient(null); setEditFormData(null);}} className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm transition">
                   إلغاء
                 </button>
-                <buttononClick={handleSaveEdit} className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm transition">
+                <button onClick={handleSaveEdit} className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm transition">
                   حفظ التعديلات
                 </button>
               </div>
