@@ -1658,7 +1658,7 @@ ${reqStr}`;
     return (
       <div className="flex flex-col gap-6">
         {/* Product Portfolio Breakdown */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 overflow-hidden">
+        <div className="product-analytics-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 overflow-hidden">
           <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
             <Activity size={18} className="text-blue-600" /> تحليل المحفظة حسب المنتج
           </h3>

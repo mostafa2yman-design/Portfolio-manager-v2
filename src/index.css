@@ -215,3 +215,8 @@ html,
 :root[data-theme="dark"] .aging-tier .aging-tier-value--s31_60 { color: #fdba74; }
 :root[data-theme="dark"] .aging-tier .aging-tier-value--s61_90 { color: #fda4af; }
 :root[data-theme="dark"] .aging-tier .aging-tier-value--s90_plus { color: #ff9b8d; }
+
+:root[data-theme="dark"] .product-analytics-card [class~="bg-slate-50"],
+:root[data-theme="dark"] .product-analytics-card [class~="bg-white/60"] {
+  background-color: #000;
+}
