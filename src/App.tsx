@@ -2488,7 +2488,7 @@ ${reqStr}`;
         <div className="p-4 border-t border-slate-800 text-right">
           <div className="bg-slate-800 p-3 rounded-xl">
             <p className="text-xs text-slate-500 mb-1">مسؤول المنطقة</p>
-            <p className="text-sm font-bold">أحمد محمد علي</p>
+            <p className="text-sm font-bold">مصطفى ايمن غانم</p>
           </div>
         </div>
       </aside>
