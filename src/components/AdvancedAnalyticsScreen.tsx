@@ -5,7 +5,6 @@ import {
   ChevronDown, ChevronUp, PhoneCall, MapPin, Eye, Info,
   Layers, BarChart3, AlertCircle, Percent, DollarSign, Activity
 } from 'lucide-react';
-import * as XLSX from 'xlsx';
 import { getClientDelay, getClientStatus, getArrearsAmount, calculateRiskScore, extractClientRegion } from '../utils/portfolio';
 
 interface AdvancedAnalyticsScreenProps {
@@ -455,11 +454,12 @@ export const AdvancedAnalyticsScreen: React.FC<AdvancedAnalyticsScreenProps> = (
   }, [activitiesStats]);
 
   // Export to Excel handler
-  const handleExportActivitiesReport = () => {
+  const handleExportActivitiesReport = async () => {
     if (activitiesStats.length === 0) {
       alert('لا توجد بيانات أنشطة لتصديرها.');
       return;
     }
+    const XLSX = await import('xlsx');
 
     const reportData = activitiesStats.map((act, idx) => ({
       'م': idx + 1,
@@ -662,11 +662,12 @@ export const AdvancedAnalyticsScreen: React.FC<AdvancedAnalyticsScreenProps> = (
   }, [regionsStats]);
 
   // Export Regional Report to Excel
-  const handleExportRegionsReport = () => {
+  const handleExportRegionsReport = async () => {
     if (regionsStats.length === 0) {
       alert('لا توجد بيانات مناطق لتصديرها.');
       return;
     }
+    const XLSX = await import('xlsx');
 
     const reportData = regionsStats.map((reg, idx) => ({
       'م': idx + 1,

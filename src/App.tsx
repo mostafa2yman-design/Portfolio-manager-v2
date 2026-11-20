@@ -1,15 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Home, Users, PlusCircle, CalendarCheck, CalendarDays, CalendarRange, CalendarPlus, Activity, 
   Search, X, AlertTriangle, CheckCircle, Clock, ChevronLeft, MapPin, Database, Upload, Briefcase, PhoneCall, Settings, Trash2, Edit, Map, PieChart, Download, FileSpreadsheet, Sparkles, Loader2, TrendingUp, Sun, Moon
 } from 'lucide-react';
-import { GoogleGenAI } from "@google/genai";
-import { AdvancedAnalyticsScreen } from './components/AdvancedAnalyticsScreen';
-import { FollowUpCalendarScreen } from './components/FollowUpCalendarScreen';
-import { InstallmentCalendarScreen } from './components/InstallmentCalendarScreen';
-
-import * as XLSX from 'xlsx';
+const AdvancedAnalyticsScreen = lazy(() => import('./components/AdvancedAnalyticsScreen').then(module => ({ default: module.AdvancedAnalyticsScreen })));
+const FollowUpCalendarScreen = lazy(() => import('./components/FollowUpCalendarScreen').then(module => ({ default: module.FollowUpCalendarScreen })));
+const InstallmentCalendarScreen = lazy(() => import('./components/InstallmentCalendarScreen').then(module => ({ default: module.InstallmentCalendarScreen })));
 
 // --- Client Name Helper ---
 const ClientName = ({ client, className = "text-sm font-bold text-slate-800", onClick }: { client: any, className?: string, onClick?: (e: React.MouseEvent) => void }) => (
@@ -1582,6 +1579,7 @@ export default function App() {
           setIsAnalyzing(false);
           return;
         }
+        const { GoogleGenAI } = await import('@google/genai');
         const ai = new GoogleGenAI({ apiKey });
         
         // Prepare portfolio context without sending too large of a payload
@@ -2044,8 +2042,9 @@ ${reqStr}`;
       if (!file) return;
 
       const reader = new FileReader();
-      reader.onload = (evt) => {
+      reader.onload = async (evt) => {
         try {
+          const XLSX = await import('xlsx');
           const bstr = evt.target?.result;
           const wb = XLSX.read(bstr, { type: 'binary' });
           const wsname = wb.SheetNames[0];
@@ -2158,8 +2157,9 @@ ${reqStr}`;
       if (!file) return;
 
       const reader = new FileReader();
-      reader.onload = (evt) => {
+      reader.onload = async (evt) => {
         try {
+          const XLSX = await import('xlsx');
           const bstr = evt.target?.result;
           const wb = XLSX.read(bstr, { type: 'binary' });
           const wsname = wb.SheetNames[0];
@@ -2217,11 +2217,12 @@ ${reqStr}`;
       alert('تم حفظ الإعدادات بنجاح');
     };
 
-    const handleExportLeads = () => {
+    const handleExportLeads = async () => {
       if (potentialClients.length === 0) {
         alert('لا توجد بيانات عملاء محتملين للتصدير.');
         return;
       }
+      const XLSX = await import('xlsx');
       const rows = potentialClients.map(lead => ({
         ...Object.fromEntries(Object.entries(lead).filter(([key, value]) => key !== 'id' && key !== 'completedFeedback' && (typeof value !== 'object' || value === null))),
         'مهام الفيدباك المنجزة': (Array.isArray(lead.completedFeedback) ? lead.completedFeedback : [])
@@ -2233,11 +2234,12 @@ ${reqStr}`;
       XLSX.writeFile(wb, `Leads_${new Date().toISOString().split('T')[0]}.xlsx`);
     };
 
-    const handleExportCompletedTasks = () => {
+    const handleExportCompletedTasks = async () => {
       if (completedTasks.length === 0) {
         alert("لا توجد مهام منجزة لتصديرها.");
         return;
       }
+      const XLSX = await import('xlsx');
 
       const wb = XLSX.utils.book_new();
 
@@ -2652,11 +2654,13 @@ ${reqStr}`;
           {activeTab === 'dashboard' && <DashboardScreen />}
           {activeTab === 'portfolio' && <PortfolioScreen />}
           {activeTab === 'advanced_analytics' && (
-            <AdvancedAnalyticsScreen 
-              clients={clients} 
-              onViewClientDetails={setViewingClientDetails} 
-              settings={settings}
-            />
+            <Suspense fallback={<div className="p-8 text-center text-slate-500">جار تحميل التحليلات...</div>}>
+              <AdvancedAnalyticsScreen
+                clients={clients}
+                onViewClientDetails={setViewingClientDetails}
+                settings={settings}
+              />
+            </Suspense>
           )}
           {activeTab === 'potential' && <PotentialClientsScreen />}
           {activeTab === 'clients' && <ClientsScreen />}
@@ -2671,20 +2675,24 @@ ${reqStr}`;
             />
           )}
           {activeTab === 'installment_calendar' && (
-            <InstallmentCalendarScreen
-              clients={clients}
-              onViewClientDetails={setViewingClientDetails}
-              onScheduleFollowUp={handleScheduleFollowUpForClient}
-            />
+            <Suspense fallback={<div className="p-8 text-center text-slate-500">جار تحميل تقويم الاستحقاقات...</div>}>
+              <InstallmentCalendarScreen
+                clients={clients}
+                onViewClientDetails={setViewingClientDetails}
+                onScheduleFollowUp={handleScheduleFollowUpForClient}
+              />
+            </Suspense>
           )}
           {activeTab === 'followup_calendar' && (
-            <FollowUpCalendarScreen
-              clients={[...clients, ...potentialClients.map(lead => ({ ...lead, clientType: 'عميل محتمل' }))]}
-              onViewClientDetails={setViewingClientDetails}
-              onNavigateToSettings={() => setActiveTab('settings')}
-              pendingAddForClient={followUpRequest}
-              onConsumePendingAdd={() => setFollowUpRequest(null)}
-            />
+            <Suspense fallback={<div className="p-8 text-center text-slate-500">جار تحميل التقويم والمتابعات...</div>}>
+              <FollowUpCalendarScreen
+                clients={[...clients, ...potentialClients.map(lead => ({ ...lead, clientType: 'عميل محتمل' }))]}
+                onViewClientDetails={setViewingClientDetails}
+                onNavigateToSettings={() => setActiveTab('settings')}
+                pendingAddForClient={followUpRequest}
+                onConsumePendingAdd={() => setFollowUpRequest(null)}
+              />
+            </Suspense>
           )}
           {activeTab === 'completed_tasks' && <CompletedTasksScreen />}
           {activeTab === 'ai' && <AIScreen />}
