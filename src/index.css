@@ -173,3 +173,45 @@ html,
 .bg-slate-100,
 .bg-slate-200,
 .theme-toggle { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
+
+/* Keep the aging tiers readable against the dark analytics cards. */
+:root[data-theme="dark"] .aging-breakdown-shell {
+  background-color: #15191d;
+  border-color: #34383b;
+}
+:root[data-theme="dark"] .aging-tier.aging-tier--s0 {
+  background-color: #1e332a;
+  border-color: #355543;
+  color: #d5f6e3;
+}
+:root[data-theme="dark"] .aging-tier.aging-tier--s1_2 {
+  background-color: #1d2c3b;
+  border-color: #354b61;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .aging-tier.aging-tier--s3_30 {
+  background-color: #392d1d;
+  border-color: #5b4728;
+  color: #fde68a;
+}
+:root[data-theme="dark"] .aging-tier.aging-tier--s31_60 {
+  background-color: #3a2c1b;
+  border-color: #604424;
+  color: #ffedd5;
+}
+:root[data-theme="dark"] .aging-tier.aging-tier--s61_90 {
+  background-color: #38242b;
+  border-color: #5c3541;
+  color: #ffe4e6;
+}
+:root[data-theme="dark"] .aging-tier.aging-tier--s90_plus {
+  background-color: #382322;
+  border-color: #583632;
+  color: #fee2e2;
+}
+:root[data-theme="dark"] .aging-tier .aging-tier-value--s0 { color: #7bd2a2; }
+:root[data-theme="dark"] .aging-tier .aging-tier-value--s1_2 { color: #9ac7ff; }
+:root[data-theme="dark"] .aging-tier .aging-tier-value--s3_30 { color: #f2bc68; }
+:root[data-theme="dark"] .aging-tier .aging-tier-value--s31_60 { color: #fdba74; }
+:root[data-theme="dark"] .aging-tier .aging-tier-value--s61_90 { color: #fda4af; }
+:root[data-theme="dark"] .aging-tier .aging-tier-value--s90_plus { color: #ff9b8d; }

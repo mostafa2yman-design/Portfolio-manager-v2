@@ -145,7 +145,7 @@ export const StandardAgingBreakdown: React.FC<{
   ];
 
   return (
-    <div className={`bg-slate-50/80 rounded-xl p-3 border border-slate-200/90 my-2.5 ${compact ? 'text-xs' : ''}`}>
+    <div className={`bg-slate-50/80 aging-breakdown-shell rounded-xl p-3 border border-slate-200/90 my-2.5 ${compact ? 'text-xs' : ''}`}>
       {title && (
         <div className="flex flex-wrap justify-between items-center mb-2 pb-1.5 border-b border-slate-200/80 text-xs gap-2">
           <span className="font-black text-slate-800 flex items-center gap-1.5">
@@ -168,7 +168,7 @@ export const StandardAgingBreakdown: React.FC<{
             <div
               key={t.key}
               onClick={() => onSelectTier && onSelectTier(t.key)}
-              className={`p-2.5 rounded-lg border flex flex-col justify-between transition-all ${t.bg} ${
+              className={`p-2.5 rounded-lg border flex flex-col justify-between transition-all aging-tier aging-tier--${t.key} ${t.bg} ${
                 onSelectTier ? 'cursor-pointer hover:shadow-xs' : ''
               } ${isSelected ? t.activeRing : ''}`}
             >
@@ -189,7 +189,7 @@ export const StandardAgingBreakdown: React.FC<{
 
                 <div className="flex justify-between items-baseline text-[10px] pt-0.5 border-t border-slate-200/60">
                   <span className="text-slate-500 font-bold">القيمة:</span>
-                  <span className={`font-mono font-black text-xs ${t.textAccent}`}>
+                  <span className={`font-mono font-black text-xs aging-tier-value aging-tier-value--${t.key} ${t.textAccent}`}>
                     {t.balance.toLocaleString()} <span className="text-[8px] font-normal opacity-70">ج</span>
                   </span>
                 </div>
