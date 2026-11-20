@@ -8,6 +8,13 @@ const AdvancedAnalyticsScreen = lazy(() => import('./components/AdvancedAnalytic
 const FollowUpCalendarScreen = lazy(() => import('./components/FollowUpCalendarScreen').then(module => ({ default: module.FollowUpCalendarScreen })));
 const InstallmentCalendarScreen = lazy(() => import('./components/InstallmentCalendarScreen').then(module => ({ default: module.InstallmentCalendarScreen })));
 
+const PORTFOLIO_PRODUCT_GROUPS = [
+  { id: 'official', label: 'منتجات رسمي', codes: ['960', '956', '٩٦٠', '٩٥٦'] },
+  { id: 'unofficial', label: 'منتجات غير رسمي', codes: ['985', '784', '900', '٩٨٥', '٧٨٤', '٩٠٠'] },
+  { id: 'transportation', label: 'وسائل نقل', codes: ['705', '٧٠٥'] },
+  { id: 'buy_transportation', label: 'شراء وسائل نقل', codes: ['978', '979', '٩٧٨', '٩٧٩'] },
+];
+
 // --- Client Name Helper ---
 const ClientName = ({ client, className = "text-sm font-bold text-slate-800", onClick }: { client: any, className?: string, onClick?: (e: React.MouseEvent) => void }) => (
   <span 
@@ -923,9 +930,12 @@ export default function App() {
     const uniqueProducts = Array.from(new Set(clients.map(c => c.productCode).filter(Boolean)));
     const [dashboardProductFilter, setDashboardProductFilter] = useState('');
     const [dashboardDelayFilter, setDashboardDelayFilter] = useState('الكل');
+    const [dashboardPortfolioGroup, setDashboardPortfolioGroup] = useState('');
 
     const dashboardClients = clients.filter(c => {
       const matchProduct = dashboardProductFilter === '' || c.productCode === dashboardProductFilter;
+      const selectedGroup = PORTFOLIO_PRODUCT_GROUPS.find(group => group.id === dashboardPortfolioGroup);
+      const matchPortfolioGroup = !selectedGroup || selectedGroup.codes.includes(String(c.productCode || ''));
       const delay = getClientDelay(c);
       let matchDelay = false;
       if (dashboardDelayFilter === 'الكل') matchDelay = true;
@@ -936,7 +946,7 @@ export default function App() {
       else if (dashboardDelayFilter === '61_90') matchDelay = delay >= 61 && delay <= 90;
       else if (dashboardDelayFilter === '90+') matchDelay = delay > 90;
 
-      return matchProduct && matchDelay;
+      return matchProduct && matchPortfolioGroup && matchDelay;
     });
 
     const delayedClientsBySegment = {
@@ -996,6 +1006,12 @@ export default function App() {
                   <option key={p} value={p}>{p}</option>
                 ))}
               </select>
+              <select aria-label="تقسيم المحفظة" title="تقسيم المحفظة" className="bg-white/10 border border-white/20 text-white rounded-xl px-4 py-2 text-sm outline-none w-full md:w-auto [&>option]:text-slate-800" value={dashboardPortfolioGroup} onChange={e => setDashboardPortfolioGroup(e.target.value)}>
+                <option value="">كل التقسيمات</option>
+                {PORTFOLIO_PRODUCT_GROUPS.map(group => (
+                  <option key={group.id} value={group.id}>{group.label}</option>
+                ))}
+              </select>
               <select className="bg-white/10 border border-white/20 text-white rounded-xl px-4 py-2 text-sm outline-none w-full md:w-auto [&>option]:text-slate-800" value={dashboardDelayFilter} onChange={e => setDashboardDelayFilter(e.target.value)}>
                 <option value="الكل">الكل</option>
                 <option value="منتظم">منتظم</option>
@@ -1015,6 +1031,12 @@ export default function App() {
               <option value="">كل المنتجات</option>
               {uniqueProducts.map((p: any) => (
                 <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+            <select aria-label="تقسيم المحفظة" title="تقسيم المحفظة" className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm outline-none" value={dashboardPortfolioGroup} onChange={e => setDashboardPortfolioGroup(e.target.value)}>
+              <option value="">كل التقسيمات</option>
+              {PORTFOLIO_PRODUCT_GROUPS.map(group => (
+                <option key={group.id} value={group.id}>{group.label}</option>
               ))}
             </select>
             <select className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm outline-none" value={dashboardDelayFilter} onChange={e => setDashboardDelayFilter(e.target.value)}>
@@ -1410,13 +1432,11 @@ export default function App() {
       };
     };
 
-    const officialStats = computeStats('منتجات رسمي', c => ['960', '956', '٩٦٠', '٩٥٦'].includes(String(c.productCode || '')));
-    const unofficialStats = computeStats('منتجات غير رسمي', c => ['985', '784', '900', '٩٨٥', '٧٨٤', '٩٠٠'].includes(String(c.productCode || '')));
-    const transportationStats = computeStats('وسائل نقل', c => ['705', '٧٠٥'].includes(String(c.productCode || '')));
-    const buyTransportationStats = computeStats('شراء وسائل نقل', c => ['978', '979', '٩٧٨', '٩٧٩'].includes(String(c.productCode || '')));
     const totalStats = computeStats('إجمالي المحفظة', c => true);
 
-    const segments = [officialStats, unofficialStats, transportationStats, buyTransportationStats];
+    const segments = PORTFOLIO_PRODUCT_GROUPS.map(group =>
+      computeStats(group.label, c => group.codes.includes(String(c.productCode || '')))
+    );
 
     return (
       <div className="flex flex-col gap-6">
