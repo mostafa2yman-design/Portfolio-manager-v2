@@ -989,38 +989,45 @@ export default function App() {
               </div>
             </div>
             
-          </div>
-        )}
-
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-black text-slate-800">تقسيم المحفظة</h3>
-            <p className="text-xs text-slate-500 mt-1">اعرض مؤشرات الصفحة الرئيسية حسب حالة السداد أو المنتج.</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full md:w-[28rem]">
-            <label className="flex flex-col gap-1.5 text-xs font-bold text-slate-600">
-              شريحة السداد
-              <select aria-label="تقسيم المحفظة حسب شريحة السداد" className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500" value={dashboardDelayFilter} onChange={e => setDashboardDelayFilter(e.target.value)}>
-                <option value="الكل">كل الشرائح</option>
-                <option value="منتظم">منتظم</option>
-                <option value="1_2">تأخير 1-2 يوم</option>
-                <option value="3_30">تأخير 3-30 يوم</option>
-                <option value="31_60">تأخير 31-60 يوم</option>
-                <option value="61_90">تأخير 61-90 يوم</option>
-                <option value="90+">تأخير أكثر من 90 يوم</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1.5 text-xs font-bold text-slate-600">
-              المنتج
-              <select aria-label="تصفية المحفظة حسب المنتج" className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500" value={dashboardProductFilter} onChange={e => setDashboardProductFilter(e.target.value)}>
+            <div className="flex flex-col md:flex-row gap-3">
+              <select className="bg-white/10 border border-white/20 text-white rounded-xl px-4 py-2 text-sm outline-none w-full md:w-auto [&>option]:text-slate-800" value={dashboardProductFilter} onChange={e => setDashboardProductFilter(e.target.value)}>
                 <option value="">كل المنتجات</option>
                 {uniqueProducts.map((p: any) => (
                   <option key={p} value={p}>{p}</option>
                 ))}
               </select>
-            </label>
+              <select className="bg-white/10 border border-white/20 text-white rounded-xl px-4 py-2 text-sm outline-none w-full md:w-auto [&>option]:text-slate-800" value={dashboardDelayFilter} onChange={e => setDashboardDelayFilter(e.target.value)}>
+                <option value="الكل">الكل</option>
+                <option value="منتظم">منتظم</option>
+                <option value="1_2">تأخير 1-2 أيام</option>
+                <option value="3_30">تأخير 3-30 يوم</option>
+                <option value="31_60">تأخير 31-60 يوم</option>
+                <option value="61_90">تأخير 61-90 يوم</option>
+                <option value="90+">تأخير +90 يوم</option>
+              </select>
+            </div>
           </div>
-        </div>
+        )}
+
+        {!settings.fundingOfficerName && (
+          <div className="flex justify-end gap-3 mb-2">
+            <select className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm outline-none" value={dashboardProductFilter} onChange={e => setDashboardProductFilter(e.target.value)}>
+              <option value="">كل المنتجات</option>
+              {uniqueProducts.map((p: any) => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+            <select className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm outline-none" value={dashboardDelayFilter} onChange={e => setDashboardDelayFilter(e.target.value)}>
+              <option value="الكل">الكل</option>
+              <option value="منتظم">منتظم</option>
+              <option value="1_2">تأخير 1-2 أيام</option>
+              <option value="3_30">تأخير 3-30 يوم</option>
+              <option value="31_60">تأخير 31-60 يوم</option>
+              <option value="61_90">تأخير 61-90 يوم</option>
+              <option value="90+">تأخير +90 يوم</option>
+            </select>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 shrink-0">
           <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
