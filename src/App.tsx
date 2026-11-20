@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  Home, Users, PlusCircle, CalendarCheck, Activity, 
-  Search, AlertTriangle, CheckCircle, Clock, ChevronLeft, MapPin, Database, Upload, Briefcase, PhoneCall, Settings, Trash2, Edit, Map, PieChart, Download, FileSpreadsheet, Sparkles, Loader2, TrendingUp
+  Home, Users, PlusCircle, CalendarCheck, CalendarDays, CalendarRange, CalendarPlus, Activity, 
+  Search, X, AlertTriangle, CheckCircle, Clock, ChevronLeft, MapPin, Database, Upload, Briefcase, PhoneCall, Settings, Trash2, Edit, Map, PieChart, Download, FileSpreadsheet, Sparkles, Loader2, TrendingUp
 } from 'lucide-react';
 import { GoogleGenAI } from "@google/genai";
 import { AdvancedAnalyticsScreen } from './components/AdvancedAnalyticsScreen';
+import { FollowUpCalendarScreen } from './components/FollowUpCalendarScreen';
+import { InstallmentCalendarScreen } from './components/InstallmentCalendarScreen';
 import { SAMPLE_CLIENTS } from './utils/portfolio';
 
 import * as XLSX from 'xlsx';
@@ -192,7 +194,7 @@ const checkRenewalCandidate = (client: any, option: string) => {
   return diffMonths > (durationMonths / 2);
 };
 
-const SwipeableTaskCard = ({ client, onComplete, onShowDetails, type }: { client: any, onComplete: (c: any) => void, onShowDetails: (c: any) => void, type: 'late' | 'upcoming' | 'regular', key?: any }) => {
+const SwipeableTaskCard = ({ client, onComplete, onShowDetails, onScheduleFollowUp, type }: { client: any, onComplete: (c: any) => void, onShowDetails: (c: any) => void, onScheduleFollowUp: (c: any) => void, type: 'late' | 'upcoming' | 'regular', key?: any }) => {
   const isShowingRegular = type === 'regular' || (type === 'late' && getClientStatus(client) === 'منتظم');
   const delay = getClientDelay(client);
 
@@ -239,12 +241,23 @@ const SwipeableTaskCard = ({ client, onComplete, onShowDetails, type }: { client
           </div>
         </div>
         
-        <div className="flex gap-2">
+        <div className="flex gap-1.5">
           {type === 'upcoming' ? (
             <a href={`https://wa.me/${client.phone}`} target="_blank" rel="noreferrer" className="flex-1 text-center py-1 bg-white border border-blue-50 rounded text-green-600 font-bold text-[10px] shadow-sm">واتساب</a>
           ) : (
             <a href={`tel:${client.phone}`} className={`flex-1 text-center py-1 bg-white border rounded font-bold text-[10px] shadow-sm ${isShowingRegular ? 'border-green-100 text-green-600' : 'border-red-100 text-red-600'}`}>اتصال</a>
           )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onScheduleFollowUp(client);
+            }}
+            className="flex-[1.3] py-1 px-1.5 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded text-[#39266b] font-bold text-[10px] shadow-sm flex items-center justify-center gap-1 whitespace-nowrap transition"
+            title="إضافة مهمة للعميل على التقويم"
+          >
+            <CalendarPlus size={11} /> مهمة بالتقويم
+          </button>
           <button onClick={() => onComplete(client)} className={`flex-1 py-1 rounded text-white font-bold text-[10px] shadow-sm flex items-center justify-center gap-1 ${
             type === 'upcoming' ? 'bg-blue-600' : 'bg-green-600'
           }`}>
@@ -262,15 +275,21 @@ const SwipeableTaskCard = ({ client, onComplete, onShowDetails, type }: { client
   );
 };
 
-const TasksScreen = ({ clients, completedTasks, setCompletedTasks, setViewingClientDetails }: { clients: any[], completedTasks: any[], setCompletedTasks: (tasks: any[]) => void, setViewingClientDetails: (client: any) => void }) => {
+const TasksScreen = ({ clients, completedTasks, setCompletedTasks, setViewingClientDetails, onScheduleFollowUp }: { clients: any[], completedTasks: any[], setCompletedTasks: (tasks: any[]) => void, setViewingClientDetails: (client: any) => void, onScheduleFollowUp: (client: any) => void }) => {
   const [lateFilter, setLateFilter] = React.useState('');
+  const [nameSearch, setNameSearch] = React.useState('');
   
   // الحصول على معرفات العملاء الذين تمت متابعتهم اليوم
   const completedTodayIds = completedTasks
     .filter(t => new Date(t.date).toDateString() === new Date().toDateString())
     .map(t => t.clientId);
 
-  const upcoming = clients.filter(c => {
+  const normalizedQuery = nameSearch.trim().toLowerCase();
+  const searchableClients = normalizedQuery
+    ? clients.filter(c => String(c.name || '').toLowerCase().includes(normalizedQuery))
+    : clients;
+
+  const upcoming = searchableClients.filter(c => {
     if (completedTodayIds.includes(c.id)) return false;
     if (!c.disbursalDate) return false;
     const today = new Date();
@@ -285,7 +304,7 @@ const TasksScreen = ({ clients, completedTasks, setCompletedTasks, setViewingCli
     return daysToNextDue >= 2 && daysToNextDue <= 8 && getClientStatus(c) !== 'متأخر';
   });
 
-  const filteredTasks = clients.filter(c => {
+  const filteredTasks = searchableClients.filter(c => {
     if (completedTodayIds.includes(c.id)) return false;
     
     if (lateFilter === 'regular') {
@@ -306,13 +325,13 @@ const TasksScreen = ({ clients, completedTasks, setCompletedTasks, setViewingCli
 
   const isShowingRegular = lateFilter === 'regular';
 
-  const regular = clients.filter(c => 
+  const regular = searchableClients.filter(c => 
     getClientStatus(c) === 'منتظم' && 
     !upcoming.some(u => u.id === c.id) &&
     !completedTodayIds.includes(c.id)
   );
 
-  const late = clients.filter(c => {
+  const late = searchableClients.filter(c => {
     if (completedTodayIds.includes(c.id)) return false;
     return getClientStatus(c) === 'متأخر';
   });
@@ -378,6 +397,30 @@ const TasksScreen = ({ clients, completedTasks, setCompletedTasks, setViewingCli
         </div>
       </div>
 
+      {/* Name Search Bar */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex items-center gap-3">
+        <div className="relative flex-1">
+          <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <input
+            type="text"
+            value={nameSearch}
+            onChange={(e) => setNameSearch(e.target.value)}
+            placeholder="البحث باسم العميل..."
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pr-9 pl-9 text-sm text-slate-800 outline-none focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
+          />
+          {nameSearch && (
+            <button
+              type="button"
+              onClick={() => setNameSearch('')}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
+              title="مسح البحث"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 md:p-5 flex flex-col">
           <div className="mb-4 space-y-3">
@@ -419,6 +462,7 @@ const TasksScreen = ({ clients, completedTasks, setCompletedTasks, setViewingCli
                   client={c} 
                   onComplete={setCompletingTask} 
                   onShowDetails={setViewingClientDetails} 
+                  onScheduleFollowUp={onScheduleFollowUp}
                   type="late" 
                 />
               ))
@@ -445,6 +489,7 @@ const TasksScreen = ({ clients, completedTasks, setCompletedTasks, setViewingCli
                   client={c} 
                   onComplete={setCompletingTask} 
                   onShowDetails={setViewingClientDetails} 
+                  onScheduleFollowUp={onScheduleFollowUp}
                   type="upcoming" 
                 />
               ))
@@ -471,6 +516,7 @@ const TasksScreen = ({ clients, completedTasks, setCompletedTasks, setViewingCli
                   client={c} 
                   onComplete={setCompletingTask} 
                   onShowDetails={setViewingClientDetails} 
+                  onScheduleFollowUp={onScheduleFollowUp}
                   type="regular" 
                 />
               ))
@@ -522,6 +568,12 @@ export default function App() {
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
   const [showGlobalSearchResults, setShowGlobalSearchResults] = useState(false);
   const [viewingClientDetails, setViewingClientDetails] = useState<any>(null);
+  const [followUpRequest, setFollowUpRequest] = useState<{ clientId: string; nonce: number } | null>(null);
+
+  const handleScheduleFollowUpForClient = (client: any) => {
+    setFollowUpRequest({ clientId: client.id, nonce: Date.now() });
+    setActiveTab('followup_calendar');
+  };
 
   const updateClient = (id: string, updates: any) => {
     setClients(prev => prev.map(c => c.id === id ? { ...c, ...updates } : c));
@@ -1992,11 +2044,31 @@ ${reqStr}`;
              const phone = getVal(['رقم الهاتف', 'رقم التليفون', 'الهاتف', 'الموبايل', 'رقم الموبايل', 'تليفون', 'موبايل', 'رقم الجوال']) || '';
              const address = getVal(['العنوان', 'محل الاقامة', 'مكان السكن', 'السكن']) || '';
              const business = getVal(['النشاط', 'جهة العمل', 'الوظيفة', 'العمل', 'نوع النشاط']) || '';
-             const accountNumber = getVal(['رقم الحساب الجاري', 'رقم الحساب', 'حساب جاري', 'رقم حساب']) || '';
+             const accountNumber = getVal(['رقم الحساب الجاري', 'رقم الحساب', 'حساب جاري', 'رقم حساب', 'الحساب الجاري']) || '';
+             const cif = getVal(['رقم الـ CIF', 'رقم CIF', 'CIF', 'cif']) || '';
+             const rawCurrentAccBal = getVal(['رصيد الحساب الجاري', 'رصيد جاري', 'الرصيد الجاري']);
+             const currentAccountBalance =
+               rawCurrentAccBal !== undefined && rawCurrentAccBal !== ''
+                 ? cleanNumber(rawCurrentAccBal)
+                 : undefined;
              const productCode = getVal(['كود المنتج', 'المنتج', 'نوع التمويل', 'برنامج التمويل', 'حالة المنتج', 'المنتجات']) || '';
              const duration = getVal(['مدة التمويل', 'المدة', 'مده التمويل', 'مدة القرض', 'الاقساط المستحقة', 'الاقساط']) || '';
-             const disbursalDate = getVal(['تاريخ الصرف', 'تاريخ المنح', 'تاريخ بدايه التمويل', 'تاريخ التمويل', 'ميعاد الصرف']) || '';
-             const endDate = getVal(['تاريخ نهاية الاستحقاق', 'نهاية الاستحقاق', 'تاريخ النهايه', 'تاريخ انتهاء القرض', 'تاريخ اخر قسط', 'نهاية التمويل']) || '';
+             const rawDisbursalDate = getVal(['تاريخ الصرف', 'تاريخ المنح', 'تاريخ بدايه التمويل', 'تاريخ التمويل', 'ميعاد الصرف']) || '';
+             let disbursalDate = rawDisbursalDate;
+             if (typeof rawDisbursalDate === 'number' && rawDisbursalDate > 20000) {
+               const parsedDisbursal = XLSX.SSF.parse_date_code(rawDisbursalDate);
+               if (parsedDisbursal) {
+                 disbursalDate = `${parsedDisbursal.y}-${String(parsedDisbursal.m).padStart(2, '0')}-${String(parsedDisbursal.d).padStart(2, '0')}`;
+               }
+             }
+             const rawEndDate = getVal(['تاريخ نهاية الاستحقاق', 'نهاية الاستحقاق', 'تاريخ الاستحقاق', 'تاريخ النهايه', 'تاريخ انتهاء القرض', 'تاريخ اخر قسط', 'نهاية التمويل']) || '';
+             let endDate = rawEndDate;
+             if (typeof rawEndDate === 'number' && rawEndDate > 20000) {
+               const parsedDate = XLSX.SSF.parse_date_code(rawEndDate);
+               if (parsedDate) {
+                 endDate = `${parsedDate.y}-${String(parsedDate.m).padStart(2, '0')}-${String(parsedDate.d).padStart(2, '0')}`;
+               }
+             }
 
              return {
                ...row,
@@ -2006,6 +2078,8 @@ ${reqStr}`;
                address: address,
                business: business,
                accountNumber: accountNumber,
+               cif: cif ? String(cif).trim() : '',
+               currentAccountBalance: currentAccountBalance,
                productCode: productCode,
                loanAmount: loanAmount,
                installment: installment,
@@ -2355,6 +2429,8 @@ ${reqStr}`;
     { id: 'clients', icon: <Users size={24} />, label: 'العملاء' },
     { id: 'add', icon: <PlusCircle size={28} className="text-blue-600" />, label: 'إضافة' },
     { id: 'tasks', icon: <CalendarCheck size={24} />, label: 'متابعة' },
+    { id: 'installment_calendar', icon: <CalendarRange size={24} />, label: 'التقويم' },
+    { id: 'followup_calendar', icon: <CalendarDays size={24} />, label: 'المتابعات' },
     { id: 'completed_tasks', icon: <CheckCircle size={24} />, label: 'المنجزة' },
     { id: 'ai', icon: <Activity size={24} />, label: 'تحليل الذكاء' },
     { id: 'segmentation', icon: <PieChart size={24} />, label: 'التقسيم' },
@@ -2389,6 +2465,12 @@ ${reqStr}`;
           </button>
           <button onClick={() => setActiveTab('tasks')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'tasks' ? 'bg-blue-600/10 text-blue-400' : 'text-slate-400 hover:bg-slate-800'}`}>
             <CalendarCheck size={20} /> المهام اليومية
+          </button>
+          <button onClick={() => setActiveTab('installment_calendar')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'installment_calendar' ? 'bg-blue-600/10 text-blue-400 font-bold' : 'text-slate-400 hover:bg-slate-800'}`}>
+            <CalendarRange size={20} /> تقويم الاستحقاقات
+          </button>
+          <button onClick={() => setActiveTab('followup_calendar')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'followup_calendar' ? 'bg-blue-600/10 text-blue-400 font-bold' : 'text-slate-400 hover:bg-slate-800'}`}>
+            <CalendarDays size={20} /> التقويم والمتابعات
           </button>
           <button onClick={() => setActiveTab('completed_tasks')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'completed_tasks' ? 'bg-blue-600/10 text-blue-400' : 'text-slate-400 hover:bg-slate-800'}`}>
             <CheckCircle size={20} /> المهام المنجزة
@@ -2508,7 +2590,30 @@ ${reqStr}`;
           {activeTab === 'potential' && <PotentialClientsScreen />}
           {activeTab === 'clients' && <ClientsScreen />}
           {activeTab === 'add' && <AddClientScreen />}
-          {activeTab === 'tasks' && <TasksScreen clients={clients} completedTasks={completedTasks} setCompletedTasks={setCompletedTasks} setViewingClientDetails={setViewingClientDetails} />}
+          {activeTab === 'tasks' && (
+            <TasksScreen
+              clients={clients}
+              completedTasks={completedTasks}
+              setCompletedTasks={setCompletedTasks}
+              setViewingClientDetails={setViewingClientDetails}
+              onScheduleFollowUp={handleScheduleFollowUpForClient}
+            />
+          )}
+          {activeTab === 'installment_calendar' && (
+            <InstallmentCalendarScreen
+              clients={clients}
+              onViewClientDetails={setViewingClientDetails}
+            />
+          )}
+          {activeTab === 'followup_calendar' && (
+            <FollowUpCalendarScreen
+              clients={clients}
+              onViewClientDetails={setViewingClientDetails}
+              onNavigateToSettings={() => setActiveTab('settings')}
+              pendingAddForClient={followUpRequest}
+              onConsumePendingAdd={() => setFollowUpRequest(null)}
+            />
+          )}
           {activeTab === 'completed_tasks' && <CompletedTasksScreen />}
           {activeTab === 'ai' && <AIScreen />}
           {activeTab === 'segmentation' && <SegmentationScreen />}
