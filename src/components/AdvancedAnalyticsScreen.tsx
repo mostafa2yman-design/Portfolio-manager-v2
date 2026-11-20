@@ -11,7 +11,6 @@ import { getClientDelay, getClientStatus, getArrearsAmount, calculateRiskScore, 
 interface AdvancedAnalyticsScreenProps {
   clients: any[];
   onViewClientDetails: (client: any) => void;
-  onAddSampleClients?: (samples: any[]) => void;
   settings?: any;
 }
 
@@ -216,7 +215,6 @@ export const StandardAgingBreakdown: React.FC<{
 export const AdvancedAnalyticsScreen: React.FC<AdvancedAnalyticsScreenProps> = ({
   clients,
   onViewClientDetails,
-  onAddSampleClients,
   settings
 }) => {
   // Segmentation Sub-tabs

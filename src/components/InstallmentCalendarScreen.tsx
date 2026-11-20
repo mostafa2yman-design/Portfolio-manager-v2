@@ -10,15 +10,17 @@ import {
   X,
   Phone,
   MessageCircle,
+  CalendarPlus,
   AlertTriangle,
   CheckCircle,
   Clock
 } from 'lucide-react';
-import { Client, getArrearsAmount, getClientDelay, getClientStatus } from '../utils/portfolio';
+import { Client, getArrearsAmount, getClientDelay } from '../utils/portfolio';
 
 interface InstallmentCalendarScreenProps {
   clients: Client[];
   onViewClientDetails: (client: Client) => void;
+  onScheduleFollowUp: (client: Client) => void;
 }
 
 const monthLabel = (y: number, m: number) =>
@@ -141,7 +143,8 @@ interface EnrichedClient {
 
 export const InstallmentCalendarScreen: React.FC<InstallmentCalendarScreenProps> = ({
   clients,
-  onViewClientDetails
+  onViewClientDetails,
+  onScheduleFollowUp
 }) => {
   const [month, setMonth] = useState(() => {
     const now = new Date();
@@ -558,7 +561,7 @@ export const InstallmentCalendarScreen: React.FC<InstallmentCalendarScreenProps>
         </div>
       </section>
 
-      {/* Selected Day Clients Table */}
+      {/* Selected Day Due Tasks */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 md:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100">
           <div>
@@ -586,111 +589,101 @@ export const InstallmentCalendarScreen: React.FC<InstallmentCalendarScreenProps>
             <p className="text-xs">اختر يوماً آخر من التقويم أعلاه لعرض توزيع الأقساط.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="w-full text-right border-collapse">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 whitespace-nowrap">
-                  <th className="py-3 px-4">العميل</th>
-                  <th className="py-3 px-4">النشاط / المنتج</th>
-                  <th className="py-3 px-4">قيمة القسط</th>
-                  <th className="py-3 px-4">الرصيد الحالي</th>
-                  <th className="py-3 px-4">الحالة</th>
-                  <th className="py-3 px-4">المبلغ المتأخر</th>
-                  <th className="py-3 px-4">مرجع التاريخ</th>
-                  <th className="py-3 px-4">تواصل</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {selectedDayClients.map(({ client, dueDay, sourceDate, installment, delay, arrears, balance }) => {
-                  const status = getClientStatus(client);
-                  const cleanPhone = getCleanPhone(client.phone);
-                  return (
-                    <tr key={client.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4">
-                        <button
-                          type="button"
-                          onClick={() => onViewClientDetails(client)}
-                          className="font-bold text-blue-700 hover:underline text-right block"
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {selectedDayClients.map(({ client, dueDay, sourceDate, installment, delay, arrears, balance }) => {
+              const isLate = delay > 0;
+              const cleanPhone = getCleanPhone(client.phone);
+              return (
+                <article
+                  key={client.id}
+                  className={`rounded-xl border p-4 shadow-sm flex flex-col gap-3 transition-shadow hover:shadow-md ${
+                    isLate ? 'bg-red-50/60 border-red-100' : 'bg-emerald-50/40 border-emerald-100'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className={`w-9 h-9 rounded-full shrink-0 flex items-center justify-center ${
+                      isLate ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-700'
+                    }`}>
+                      {isLate ? <AlertTriangle size={17} /> : <CheckCircle size={17} />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => onViewClientDetails(client)}
+                        className="font-bold text-sm text-slate-900 text-right truncate block w-full hover:text-blue-700 transition-colors"
+                      >
+                        {client.name}
+                      </button>
+                      <p className="text-xs text-slate-500 mt-0.5 truncate">
+                        {client.business || 'بدون نشاط مسجل'}
+                        {client.productCode && <span className="mr-2 font-mono">· {client.productCode}</span>}
+                      </p>
+                    </div>
+                    <span className={`shrink-0 px-2 py-1 rounded-lg text-[10px] font-bold ${
+                      isLate ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+                    }`}>
+                      {isLate ? `متأخر ${delay} يوم` : 'منتظم'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-lg bg-white/80 p-2.5">
+                      <p className="text-[10px] text-slate-500 font-medium">قيمة القسط</p>
+                      <p className="text-sm font-black text-slate-900 font-mono mt-0.5">{installment.toLocaleString()} ج.م</p>
+                    </div>
+                    <div className="rounded-lg bg-white/80 p-2.5">
+                      <p className="text-[10px] text-slate-500 font-medium">الرصيد الحالي</p>
+                      <p className="text-sm font-bold text-slate-700 font-mono mt-0.5">{balance.toLocaleString()} ج.م</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-slate-500 flex items-center gap-1">
+                      <Clock size={13} /> {sourceDate || `استحقاق يوم ${dueDay}`}
+                    </span>
+                    <span className={`font-bold font-mono ${arrears > 0 ? 'text-red-600' : 'text-slate-500'}`}>
+                      متأخرات: {arrears.toLocaleString()} ج.م
+                    </span>
+                  </div>
+                  {dueDay > daysInMonth && (
+                    <p className="text-[10px] text-amber-700 font-medium -mt-2">
+                      تم ترحيل يوم الاستحقاق الأصلي ({dueDay}) إلى آخر يوم بالشهر.
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-3 gap-2 border-t border-slate-200/70 pt-3">
+                    {client.phone ? (
+                      <>
+                        <a
+                          href={`tel:${client.phone}`}
+                          className="py-2 rounded-lg bg-white border border-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center justify-center gap-1 hover:bg-emerald-50 transition"
                         >
-                          {client.name}
-                        </button>
-                        {client.phone && (
-                          <span dir="ltr" className="text-[11px] text-slate-500 font-mono">
-                            {client.phone}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="text-slate-700 font-medium">{client.business || '—'}</div>
-                        {client.productCode && (
-                          <span className="inline-block mt-0.5 text-[10px] font-mono bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
-                            {client.productCode}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 font-mono font-black text-slate-900 whitespace-nowrap">
-                        {installment.toLocaleString()} ج.م
-                      </td>
-                      <td className="py-3 px-4 font-mono font-semibold text-slate-700 whitespace-nowrap">
-                        {balance.toLocaleString()} ج.م
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        {status === 'منتظم' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-[11px]">
-                            <CheckCircle size={12} /> منتظم
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-red-50 text-red-700 font-bold text-[11px]">
-                            <AlertTriangle size={12} /> متأخر {delay} يوم
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 font-mono font-bold whitespace-nowrap">
-                        {arrears > 0 ? (
-                          <span className="text-red-600">{arrears.toLocaleString()} ج.م</span>
-                        ) : (
-                          <span className="text-slate-400">0 ج.م</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">
-                        <div>{sourceDate || `يوم ${dueDay}`}</div>
-                        {dueDay > daysInMonth && (
-                          <div className="text-[10px] text-amber-600">
-                            (الأصل يوم {dueDay})
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          {client.phone ? (
-                            <>
-                              <a
-                                href={`tel:${client.phone}`}
-                                className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition"
-                                title="اتصال"
-                              >
-                                <Phone size={14} />
-                              </a>
-                              <a
-                                href={`https://wa.me/${cleanPhone}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-1.5 rounded-lg bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#178a42] transition"
-                                title="واتساب"
-                              >
-                                <MessageCircle size={14} />
-                              </a>
-                            </>
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                          <Phone size={14} /> اتصال
+                        </a>
+                        <a
+                          href={`https://wa.me/${cleanPhone}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="py-2 rounded-lg bg-white border border-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center justify-center gap-1 hover:bg-emerald-50 transition"
+                        >
+                          <MessageCircle size={14} /> واتساب
+                        </a>
+                      </>
+                    ) : (
+                      <span className="text-[11px] text-slate-400 text-center py-2">لا يوجد رقم تواصل</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onScheduleFollowUp(client)}
+                      className="py-2 rounded-lg bg-violet-50 border border-violet-200 text-[#39266b] text-[11px] font-bold flex items-center justify-center gap-1 hover:bg-violet-100 transition"
+                      title="إنشاء مهمة متابعة بالتقويم"
+                    >
+                      <CalendarPlus size={13} /> متابعة
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

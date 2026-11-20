@@ -16,7 +16,6 @@ import {
   Upload,
   FileSpreadsheet,
   Trash2,
-  RotateCcw,
   MessageCircle,
   Phone,
   AlertTriangle,
@@ -69,36 +68,6 @@ export const CUSTOMER_COLUMNS = [
 
 const KEY = 'customer-followup-v1';
 
-const seedCustomers: Customer[] = [
-  {
-    id: 'C-0001',
-    name: 'أحمد محمد',
-    phone: '01012345678',
-    installment: 1500,
-    daysLate: 4,
-    dueDate: '2026-11-24',
-    totalOverdue: 2000,
-    loanBalance: 45000,
-    currentAccountBalance: 1200,
-    currentAccount: 'حساب جاري',
-    cif: '10000001',
-    address: 'المحلة الكبرى',
-    notes: 'بيانات تجريبية'
-  }
-];
-
-const seedTasks: Task[] = [
-  {
-    id: 'T-0001',
-    customerId: 'C-0001',
-    date: '2026-11-24',
-    time: '10:00',
-    kind: 'اتصال هاتفي',
-    notes: 'التأكد من استكمال جميع المستندات',
-    status: 'جديدة'
-  }
-];
-
 const fmt = (d: string) =>
   d
     ? new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', {
@@ -142,35 +111,48 @@ const getCleanPhone = (phone?: string) => {
   return p;
 };
 
+const localToday = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export default function App() {
   const [customers, setCustomers] = useState<Customer[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem(KEY + '-customers') || 'null') || seedCustomers;
+      const stored = JSON.parse(localStorage.getItem(KEY + '-customers') || '[]');
+      return Array.isArray(stored) ? stored : [];
     } catch {
-      return seedCustomers;
+      return [];
     }
   });
 
   const [tasks, setTasks] = useState<Task[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem(KEY + '-tasks') || 'null') || seedTasks;
+      const stored = JSON.parse(localStorage.getItem(KEY + '-tasks') || '[]');
+      return Array.isArray(stored) ? stored : [];
     } catch {
-      return seedTasks;
+      return [];
     }
   });
 
   const [view, setView] = useState<'calendar' | 'list' | 'customer'>('calendar');
-  const [month, setMonth] = useState(() => new Date(2026, 10, 1));
-  const [selectedDate, setSelectedDate] = useState('2026-11-24');
-  const [selectedCustomer, setSelectedCustomer] = useState('C-0001');
+  const [month, setMonth] = useState(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
+  const [selectedDate, setSelectedDate] = useState(localToday);
+  const [selectedCustomer, setSelectedCustomer] = useState('');
   const [search, setSearch] = useState('');
 
   // Modals
   const [taskModal, setTaskModal] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
   const [taskForm, setTaskForm] = useState({
-    customerId: 'C-0001',
-    date: '2026-11-24',
+    customerId: '',
+    date: localToday(),
     time: '10:00',
     kind: 'اتصال هاتفي',
     notes: '',
@@ -188,7 +170,7 @@ export default function App() {
 
   // Confirmation Modal
   const [deleteConfirm, setDeleteConfirm] = useState<{
-    type: 'task' | 'customer' | 'reset' | 'clear_all';
+    type: 'task' | 'customer' | 'clear_all';
     id?: string;
     title: string;
     message: string;
@@ -211,6 +193,12 @@ export default function App() {
   }, [tasks]);
 
   const customer = (id: string) => customers.find((c) => c.id === id);
+
+  useEffect(() => {
+    if (customers.length > 0 && !customer(selectedCustomer)) {
+      setSelectedCustomer(customers[0].id);
+    }
+  }, [customers, selectedCustomer]);
 
   const filtered = useMemo(
     () =>
@@ -481,15 +469,6 @@ export default function App() {
     setDeleteConfirm(null);
   }
 
-  function resetSampleData() {
-    setCustomers(seedCustomers);
-    setTasks(seedTasks);
-    setSelectedCustomer('C-0001');
-    setSelectedDate('2026-11-24');
-    setMonth(new Date(2026, 10, 1));
-    setDeleteConfirm(null);
-  }
-
   const days = Array.from(
     { length: new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate() },
     (_, i) => i + 1
@@ -563,19 +542,6 @@ export default function App() {
 
           <button className="nav" onClick={exportData}>
             <Download /> تصدير نسخة احتياطية
-          </button>
-
-          <button
-            className="nav text-gray-500 hover:text-[#39266b]"
-            onClick={() =>
-              setDeleteConfirm({
-                type: 'reset',
-                title: 'استعادة بيانات العينة؟',
-                message: 'سيتم استرجاع بيانات العينة الافتراضية للعملاء والمتابعات.'
-              })
-            }
-          >
-            <RotateCcw /> استعادة بيانات العينة
           </button>
 
           <button
@@ -945,7 +911,7 @@ export default function App() {
                 <UserRound size={32} />
                 <b>لا يوجد عملاء مضافون حاليًا</b>
                 <p className="text-xs text-gray-500">
-                  يمكنك إضافة عميل جديد يدويًا أو استيراد ملف Excel أو استعادة بيانات العينة.
+                  يمكنك استيراد ملف Excel أو إضافة العملاء يدويًا.
                 </p>
                 <div className="flex items-center gap-2 mt-3">
                   <button className="primary" onClick={openAddCustomer}>
@@ -960,9 +926,6 @@ export default function App() {
                     }}
                   >
                     <Upload size={17} /> استيراد Excel
-                  </button>
-                  <button className="secondary" onClick={resetSampleData}>
-                    <RotateCcw size={17} /> بيانات العينة
                   </button>
                 </div>
               </div>
@@ -1298,8 +1261,6 @@ export default function App() {
                     deleteTask(deleteConfirm.id);
                   } else if (deleteConfirm.type === 'customer' && deleteConfirm.id) {
                     deleteCustomer(deleteConfirm.id);
-                  } else if (deleteConfirm.type === 'reset') {
-                    resetSampleData();
                   } else if (deleteConfirm.type === 'clear_all') {
                     clearAllData();
                   }

@@ -2,13 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Home, Users, PlusCircle, CalendarCheck, CalendarDays, CalendarRange, CalendarPlus, Activity, 
-  Search, X, AlertTriangle, CheckCircle, Clock, ChevronLeft, MapPin, Database, Upload, Briefcase, PhoneCall, Settings, Trash2, Edit, Map, PieChart, Download, FileSpreadsheet, Sparkles, Loader2, TrendingUp
+  Search, X, AlertTriangle, CheckCircle, Clock, ChevronLeft, MapPin, Database, Upload, Briefcase, PhoneCall, Settings, Trash2, Edit, Map, PieChart, Download, FileSpreadsheet, Sparkles, Loader2, TrendingUp, Sun, Moon
 } from 'lucide-react';
 import { GoogleGenAI } from "@google/genai";
 import { AdvancedAnalyticsScreen } from './components/AdvancedAnalyticsScreen';
 import { FollowUpCalendarScreen } from './components/FollowUpCalendarScreen';
 import { InstallmentCalendarScreen } from './components/InstallmentCalendarScreen';
-import { SAMPLE_CLIENTS } from './utils/portfolio';
 
 import * as XLSX from 'xlsx';
 
@@ -23,7 +22,7 @@ const ClientName = ({ client, className = "text-sm font-bold text-slate-800", on
   </span>
 );
 
-const LeadCard: React.FC<{ lead: any, onUpdateNotes: (id: string, notes: string) => void, onDelete: (id: string) => void }> = ({ lead, onUpdateNotes, onDelete }) => {
+const LeadCard: React.FC<{ lead: any, onUpdateNotes: (id: string, notes: string) => void, onCompleteFeedback: (id: string, notes: string) => void, onScheduleFollowUp: (lead: any, notes: string) => void, onDelete: (id: string) => void }> = ({ lead, onUpdateNotes, onCompleteFeedback, onScheduleFollowUp, onDelete }) => {
   const [localNotes, setLocalNotes] = useState(lead.notes || '');
 
   const handleUpdate = () => {
@@ -88,6 +87,30 @@ const LeadCard: React.FC<{ lead: any, onUpdateNotes: (id: string, notes: string)
       </div>
 
       <div className="mt-4 pt-3 border-t border-slate-100 flex gap-2">
+        <button
+          onClick={() => onScheduleFollowUp(lead, localNotes)}
+          className="flex-1 bg-amber-50 hover:bg-amber-100 text-amber-700 py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-[10px] transition"
+        >
+          <CalendarPlus size={14} /> متابعة بالتقويم
+        </button>
+        <button
+          onClick={() => {
+            if (!localNotes.trim()) {
+              alert('اكتب الفيدباك أولاً لحفظه كمهمة منجزة.');
+              return;
+            }
+            onCompleteFeedback(lead.id, localNotes.trim());
+          }}
+          className="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-[10px] transition"
+        >
+          <CheckCircle size={14} /> حفظ كمهمة منجزة
+        </button>
+      </div>
+      {Array.isArray(lead.completedFeedback) && lead.completedFeedback.length > 0 && (
+        <p className="mt-2 text-[10px] text-emerald-700 font-bold">مهام فيدباك منجزة: {lead.completedFeedback.length}</p>
+      )}
+
+      <div className="mt-2 pt-2 border-t border-slate-100 flex gap-2">
         <a href={`tel:${lead.phone}`} className="flex-1 bg-green-50 hover:bg-green-100 text-green-700 py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-[10px] transition">
           <PhoneCall size={14} /> إتصال
         </a>
@@ -537,8 +560,8 @@ const TasksScreen = ({ clients, completedTasks, setCompletedTasks, setViewingCli
                onChange={(e) => setTaskNotes(e.target.value)}
             />
             <div className="flex gap-3">
-              <button onClick={handleCompleteTask} className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl text-sm transition shadow-md">حفظ وإتمام</button>
-              <button 
+              <buttononClick={handleCompleteTask} className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl text-sm transition shadow-md">حفظ وإتمام</button>
+              <button
                 onClick={() => { setCompletingTask(null); setTaskNotes(''); }} 
                 className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition"
               >
@@ -554,6 +577,7 @@ const TasksScreen = ({ clients, completedTasks, setCompletedTasks, setViewingCli
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => (localStorage.getItem('mf_theme') as 'light' | 'dark') || 'light');
   const [globalEditClientId, setGlobalEditClientId] = useState<string | null>(null);
   const [showMenu, setShowMenu] = useState(false);
   const [clients, setClients] = useState<any[]>([]);
@@ -568,10 +592,10 @@ export default function App() {
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
   const [showGlobalSearchResults, setShowGlobalSearchResults] = useState(false);
   const [viewingClientDetails, setViewingClientDetails] = useState<any>(null);
-  const [followUpRequest, setFollowUpRequest] = useState<{ clientId: string; nonce: number } | null>(null);
+  const [followUpRequest, setFollowUpRequest] = useState<{ clientId: string; nonce: number; notes?: string } | null>(null);
 
-  const handleScheduleFollowUpForClient = (client: any) => {
-    setFollowUpRequest({ clientId: client.id, nonce: Date.now() });
+  const handleScheduleFollowUpForClient = (client: any, notes = '') => {
+    setFollowUpRequest({ clientId: client.id, nonce: Date.now(), notes });
     setActiveTab('followup_calendar');
   };
 
@@ -710,7 +734,7 @@ export default function App() {
             <div className="mt-4 pt-4 border-t border-slate-100">
               <div className="flex justify-between items-center mb-2">
                 <label className="text-xs font-bold text-slate-500">معلومات عن العميل:</label>
-                <button 
+                <button
                   onClick={handleUpdateNotes}
                   className={`text-[10px] font-bold px-2 py-1 rounded transition ${localNotes !== (client.notes || '') ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-400'}`}
                 >
@@ -739,14 +763,14 @@ export default function App() {
               <Edit size={16} /> تعديل
             </button>
             {client.location ? (
-              <button 
+              <button
                 onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${client.location.lat},${client.location.lng}`, '_blank')}
                 className="flex-1 py-2.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2"
               >
                 <MapPin size={16} /> الموقع
               </button>
             ) : (
-              <button 
+              <button
                 disabled
                 className="flex-1 py-2.5 bg-slate-50 text-slate-400 font-bold rounded-xl text-sm border border-slate-100 flex items-center justify-center gap-2 cursor-not-allowed"
               >
@@ -770,13 +794,10 @@ export default function App() {
       const savedClients = localStorage.getItem('mf_clients');
       if (savedClients) {
         const parsed = JSON.parse(savedClients);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setClients(parsed);
-        } else {
-          setClients(SAMPLE_CLIENTS);
+        if (Array.isArray(parsed)) {
+          // Ignore legacy fixture IDs while preserving imported and entered records.
+          setClients(parsed.filter(client => !/^sample-\d+$/i.test(String(client?.id ?? ''))));
         }
-      } else {
-        setClients(SAMPLE_CLIENTS);
       }
       const savedSettings = localStorage.getItem('mf_settings');
       if (savedSettings) {
@@ -794,6 +815,12 @@ export default function App() {
       if (savedPotentials) setPotentialClients(JSON.parse(savedPotentials));
     } catch(e){}
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    localStorage.setItem('mf_theme', theme);
+  }, [theme]);
 
   useEffect(() => { localStorage.setItem('mf_clients', JSON.stringify(clients)); }, [clients]);
   useEffect(() => { localStorage.setItem('mf_settings', JSON.stringify(settings)); }, [settings]);
@@ -813,6 +840,16 @@ export default function App() {
 
     const updateLeadNotes = (id: string, notes: string) => {
       setPotentialClients(prev => prev.map(l => l.id === id ? { ...l, notes } : l));
+    };
+
+    const completeLeadFeedback = (id: string, notes: string) => {
+      const completedAt = new Date().toISOString();
+      setPotentialClients(prev => prev.map(l => l.id === id ? {
+        ...l,
+        notes,
+        completedFeedback: [...(Array.isArray(l.completedFeedback) ? l.completedFeedback : []), { id: `lead-feedback-${Date.now()}`, notes, completedAt, status: 'تمت' }]
+      } : l));
+      alert('تم حفظ الفيدباك كمهمة منجزة في بيانات Leads.');
     };
 
     // التحليل البسيط لجهات العمل
@@ -862,6 +899,11 @@ export default function App() {
               key={lead.id} 
               lead={lead} 
               onUpdateNotes={updateLeadNotes} 
+              onCompleteFeedback={completeLeadFeedback}
+              onScheduleFollowUp={(item, notes) => {
+                updateLeadNotes(item.id, notes);
+                handleScheduleFollowUpForClient({ ...item, clientType: 'عميل محتمل' }, notes);
+              }}
               onDelete={(id) => {
                 if(window.confirm('هل تريد حذف هذا العميل المحتمل؟')) {
                   setPotentialClients(prev => prev.filter(p => p.id !== id));
@@ -1277,7 +1319,7 @@ export default function App() {
 
              <div>
                 <label className="text-xs text-slate-500 block mb-1">الموقع الجغرافي للنشاط</label>
-                <button type="button" onClick={handleGetLocation} className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-lg text-sm flex justify-center items-center gap-2 transition">
+                <buttontype="button" onClick={handleGetLocation} className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-lg text-sm flex justify-center items-center gap-2 transition">
                   <MapPin size={16} /> 
                   {isLocating ? 'جاري التحديد...' : (formData.location ? 'تم التحديد ✓' : 'تحديد الموقع')}
                 </button>
@@ -1555,7 +1597,7 @@ export default function App() {
 قم بتحليل المحفظة بشكل سريع ومركز باللغة العربية بناءً على البيانات المقدمة.
 حدد أهم 3 مخاطر وقدم توصية استراتيجية واضحة ومختصرة لتحسين التحصيل.
 استخدم نقاط (Bullet points) لسهولة القراءة.
-بيانات عينة للعملاء: 
+بيانات العملاء:
 ${reqStr}`;
 
         const response = await ai.models.generateContent({
@@ -1814,7 +1856,7 @@ ${reqStr}`;
                   <a href={`tel:${client.phone}`} className="flex-1 bg-green-50 hover:bg-green-100 text-green-700 py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-[10px] transition">
                     <PhoneCall size={14} /> إتصال
                   </a>
-                  <button onClick={() => openEditModal(client)} className="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-700 py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-[10px] transition">
+                  <buttononClick={() => openEditModal(client)} className="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-700 py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-[10px] transition">
                     تعديل
                   </button>
                 </div>
@@ -1907,7 +1949,7 @@ ${reqStr}`;
 
                 <div>
                    <label className="text-xs text-slate-500 block mb-1">الموقع الجغرافي</label>
-                   <button 
+                   <button
                      onClick={handleGetLocationEdit}
                      disabled={isLocatingEdit}
                      className="flex items-center justify-center gap-2 w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition"
@@ -1922,13 +1964,13 @@ ${reqStr}`;
               </div>
 
               <div className="flex gap-3 mt-6">
-                <button onClick={handleDeleteClient} className="py-2.5 px-4 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl font-bold text-sm transition" title="حذف العميل">
+                <buttononClick={handleDeleteClient} className="py-2.5 px-4 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl font-bold text-sm transition" title="حذف العميل">
                   <Trash2 size={18} />
                 </button>
-                <button onClick={() => {setEditingClient(null); setEditFormData(null);}} className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm transition">
+                <buttononClick={() => {setEditingClient(null); setEditFormData(null);}} className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm transition">
                   إلغاء
                 </button>
-                <button onClick={handleSaveEdit} className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm transition">
+                <buttononClick={handleSaveEdit} className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm transition">
                   حفظ التعديلات
                 </button>
               </div>
@@ -2175,6 +2217,22 @@ ${reqStr}`;
       alert('تم حفظ الإعدادات بنجاح');
     };
 
+    const handleExportLeads = () => {
+      if (potentialClients.length === 0) {
+        alert('لا توجد بيانات عملاء محتملين للتصدير.');
+        return;
+      }
+      const rows = potentialClients.map(lead => ({
+        ...Object.fromEntries(Object.entries(lead).filter(([key, value]) => key !== 'id' && key !== 'completedFeedback' && (typeof value !== 'object' || value === null))),
+        'مهام الفيدباك المنجزة': (Array.isArray(lead.completedFeedback) ? lead.completedFeedback : [])
+          .map((task: any) => `${task.completedAt ? new Date(task.completedAt).toLocaleString('ar-EG') + ' - ' : ''}${task.notes || ''}`)
+          .join(' | ')
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Leads');
+      XLSX.writeFile(wb, `Leads_${new Date().toISOString().split('T')[0]}.xlsx`);
+    };
+
     const handleExportCompletedTasks = () => {
       if (completedTasks.length === 0) {
         alert("لا توجد مهام منجزة لتصديرها.");
@@ -2313,7 +2371,13 @@ ${reqStr}`;
               <Download size={16} /> تصدير البيانات (Excel)
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <button 
+              <button
+                onClick={handleExportLeads}
+                className="flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-3 px-4 rounded-xl text-xs transition border border-blue-100"
+              >
+                <FileSpreadsheet size={16} /> تصدير شيت Leads
+              </button>
+              <button
                 onClick={handleExportCompletedTasks}
                 className="flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold py-3 px-4 rounded-xl text-xs transition border border-emerald-100"
               >
@@ -2327,13 +2391,13 @@ ${reqStr}`;
               <Trash2 size={16} /> منطقة الخطر (مسح البيانات)
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <button 
+              <button
                 onClick={() => setShowClearClientsConfirm(true)}
                 className="flex items-center justify-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 font-bold py-3 px-4 rounded-xl text-xs transition border border-red-100"
               >
                 <Trash2 size={16} /> مسح بيانات المحفظة
               </button>
-              <button 
+              <button
                 onClick={() => setShowClearLeadsConfirm(true)}
                 className="flex items-center justify-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 font-bold py-3 px-4 rounded-xl text-xs transition border border-red-100"
               >
@@ -2361,7 +2425,7 @@ ${reqStr}`;
                 <h3 className="text-xl font-black text-slate-800 mb-2">تأكيد مسح البيانات</h3>
                 <p className="text-slate-600 text-sm mb-8 leading-relaxed font-medium">هل أنت متأكد من مسح جميع بيانات المحفظة الحالية؟ <span className="font-bold text-red-600 inline-block mt-1">لا يمكن التراجع عن هذه الخطوة.</span></p>
                 <div className="flex flex-col gap-3 w-full">
-                  <button 
+                  <button
                     onClick={() => {
                       setClients([]);
                       setShowClearClientsConfirm(false);
@@ -2372,7 +2436,7 @@ ${reqStr}`;
                   >
                     نعم، قم بمسح البيانات
                   </button>
-                  <button 
+                  <button
                     onClick={() => setShowClearClientsConfirm(false)}
                     className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl text-sm transition"
                   >
@@ -2394,7 +2458,7 @@ ${reqStr}`;
                 <h3 className="text-xl font-black text-slate-800 mb-2">تأكيد مسح العملاء</h3>
                 <p className="text-slate-600 text-sm mb-8 leading-relaxed font-medium">هل أنت متأكد من مسح جميع بيانات العملاء المحتملين؟ <span className="font-bold text-red-600 inline-block mt-1">لا يمكن التراجع عن هذه الخطوة.</span></p>
                 <div className="flex flex-col gap-3 w-full">
-                  <button 
+                  <button
                     onClick={() => {
                       setPotentialClients([]);
                       setShowClearLeadsConfirm(false);
@@ -2404,7 +2468,7 @@ ${reqStr}`;
                   >
                     نعم، قم بالمسح
                   </button>
-                  <button 
+                  <button
                     onClick={() => setShowClearLeadsConfirm(false)}
                     className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl text-sm transition"
                   >
@@ -2423,18 +2487,18 @@ ${reqStr}`;
   // --- Layout & Navigation ---
   const navItems =[
     { id: 'dashboard', icon: <Home size={24} />, label: 'الرئيسية' },
-    { id: 'portfolio', icon: <Briefcase size={24} />, label: 'المحفظة' },
-    { id: 'advanced_analytics', icon: <TrendingUp size={24} />, label: 'تحليلات متطورة' },
+    { id: 'portfolio', icon: <Briefcase size={24} />, label: 'عملاء المحفظة' },
+    { id: 'advanced_analytics', icon: <TrendingUp size={24} />, label: 'تحليلات المحفظة' },
     { id: 'potential', icon: <PlusCircle size={24} />, label: 'المحتملون' },
     { id: 'clients', icon: <Users size={24} />, label: 'العملاء' },
     { id: 'add', icon: <PlusCircle size={28} className="text-blue-600" />, label: 'إضافة' },
-    { id: 'tasks', icon: <CalendarCheck size={24} />, label: 'متابعة' },
+    { id: 'tasks', icon: <CalendarCheck size={24} />, label: 'متابعة المتأخرات' },
     { id: 'installment_calendar', icon: <CalendarRange size={24} />, label: 'التقويم' },
     { id: 'followup_calendar', icon: <CalendarDays size={24} />, label: 'المتابعات' },
     { id: 'completed_tasks', icon: <CheckCircle size={24} />, label: 'المنجزة' },
-    { id: 'ai', icon: <Activity size={24} />, label: 'تحليل الذكاء' },
+    { id: 'ai', icon: <Activity size={24} />, label: 'تحليل المنتجات' },
     { id: 'segmentation', icon: <PieChart size={24} />, label: 'التقسيم' },
-    { id: 'settings', icon: <Settings size={24} />, label: 'إعدادات' }
+    { id: 'settings', icon: <Settings size={24} />, label: 'الإعدادات' }
   ];
 
   return (
@@ -2452,10 +2516,10 @@ ${reqStr}`;
             <Home size={20} /> الرئيسية
           </button>
           <button onClick={() => setActiveTab('portfolio')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'portfolio' ? 'bg-blue-600/10 text-blue-400 font-bold' : 'text-slate-400 hover:bg-slate-800'}`}>
-            <Briefcase size={20} /> إدارة المحفظة
+            <Briefcase size={20} /> عملاء المحفظة
           </button>
           <button onClick={() => setActiveTab('advanced_analytics')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'advanced_analytics' ? 'bg-blue-600/10 text-blue-400 font-bold' : 'text-slate-400 hover:bg-slate-800'}`}>
-            <TrendingUp size={20} /> تحليلات متطورة
+            <TrendingUp size={20} /> تحليلات المحفظة
           </button>
           <button onClick={() => setActiveTab('potential')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'potential' ? 'bg-blue-600/10 text-blue-400 font-bold' : 'text-slate-400 hover:bg-slate-800'}`}>
             <PlusCircle size={20} /> العملاء المحتملون
@@ -2464,7 +2528,7 @@ ${reqStr}`;
             <Users size={20} /> إدارة العملاء
           </button>
           <button onClick={() => setActiveTab('tasks')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'tasks' ? 'bg-blue-600/10 text-blue-400' : 'text-slate-400 hover:bg-slate-800'}`}>
-            <CalendarCheck size={20} /> المهام اليومية
+            <CalendarCheck size={20} /> متابعة المتأخرات
           </button>
           <button onClick={() => setActiveTab('installment_calendar')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'installment_calendar' ? 'bg-blue-600/10 text-blue-400 font-bold' : 'text-slate-400 hover:bg-slate-800'}`}>
             <CalendarRange size={20} /> تقويم الاستحقاقات
@@ -2476,13 +2540,13 @@ ${reqStr}`;
             <CheckCircle size={20} /> المهام المنجزة
           </button>
           <button onClick={() => setActiveTab('ai')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'ai' ? 'bg-blue-600/10 text-blue-400' : 'text-slate-400 hover:bg-slate-800'}`}>
-            <Activity size={20} /> التحليلات
+            <Activity size={20} /> تحليل المنتجات
           </button>
           <button onClick={() => setActiveTab('segmentation')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'segmentation' ? 'bg-blue-600/10 text-blue-400' : 'text-slate-400 hover:bg-slate-800'}`}>
             <PieChart size={20} /> تقسيم المحفظة
           </button>
           <button onClick={() => setActiveTab('settings')} className={`w-full text-right p-3 rounded-xl flex items-center flex-row-reverse justify-end gap-3 font-medium transition-all ${activeTab === 'settings' ? 'bg-blue-600/10 text-blue-400' : 'text-slate-400 hover:bg-slate-800'}`}>
-            <Settings size={20} /> إعدادات المحفظة
+            <Settings size={20} /> الإعدادات
           </button>
         </nav>
         <div className="p-4 border-t border-slate-800 text-right">
@@ -2504,6 +2568,14 @@ ${reqStr}`;
             </div>
             <button onClick={() => setActiveTab('add')} className="bg-blue-600 text-white w-10 h-10 md:w-auto md:px-4 md:py-2 rounded-lg text-sm font-bold flex items-center justify-center gap-2 hover:bg-blue-700 transition shrink-0">
               <span className="hidden md:inline">إضافة تمويل</span> <PlusCircle size={20} className="md:w-4 md:h-4" />
+            </button>
+            <button
+              onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+              className="theme-toggle h-10 w-10 rounded-lg flex items-center justify-center transition-colors"
+              aria-label={theme === 'light' ? 'تفعيل المظهر الليلي' : 'تفعيل المظهر النهاري'}
+              title={theme === 'light' ? 'المظهر الليلي' : 'المظهر النهاري'}
+            >
+              {theme === 'light' ? <Moon size={19} /> : <Sun size={19} />}
             </button>
           </div>
           <div className="flex items-center gap-2 w-full max-w-[200px] md:max-w-xs md:w-1/3 mr-auto md:mr-0 relative z-50">
@@ -2583,7 +2655,6 @@ ${reqStr}`;
             <AdvancedAnalyticsScreen 
               clients={clients} 
               onViewClientDetails={setViewingClientDetails} 
-              onAddSampleClients={(samples) => setClients(samples)}
               settings={settings}
             />
           )}
@@ -2603,11 +2674,12 @@ ${reqStr}`;
             <InstallmentCalendarScreen
               clients={clients}
               onViewClientDetails={setViewingClientDetails}
+              onScheduleFollowUp={handleScheduleFollowUpForClient}
             />
           )}
           {activeTab === 'followup_calendar' && (
             <FollowUpCalendarScreen
-              clients={clients}
+              clients={[...clients, ...potentialClients.map(lead => ({ ...lead, clientType: 'عميل محتمل' }))]}
               onViewClientDetails={setViewingClientDetails}
               onNavigateToSettings={() => setActiveTab('settings')}
               pendingAddForClient={followUpRequest}

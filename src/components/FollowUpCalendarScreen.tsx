@@ -168,7 +168,7 @@ interface FollowUpCalendarScreenProps {
   clients: Client[];
   onViewClientDetails: (client: Client) => void;
   onNavigateToSettings: () => void;
-  pendingAddForClient?: { clientId: string; nonce: number } | null;
+  pendingAddForClient?: { clientId: string; nonce: number; notes?: string } | null;
   onConsumePendingAdd?: () => void;
 }
 
@@ -259,7 +259,7 @@ export const FollowUpCalendarScreen: React.FC<FollowUpCalendarScreenProps> = ({
         date: selectedDate || toLocalISODate(),
         time: '10:00',
         kind: 'اتصال هاتفي',
-        notes: '',
+        notes: pendingAddForClient.notes || '',
         status: 'جديدة'
       });
       setTaskModal(true);
