@@ -1,0 +1,58 @@
+name: Deploy built app to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
+
+      - name: Build app
+        run: npx vite build --base=/portfolio-manager-v2-web/
+
+      - name: Prepare deploy output
+        run: |
+          rm -rf dist/assets/aistudio dist/aistudio
+          touch dist/.nojekyll
+
+      - name: Publish to public Pages repo
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf /tmp/pages-repo
+          git clone git@github.com:mostafa2yman-design/portfolio-manager-v2-web.git /tmp/pages-repo
+          find /tmp/pages-repo -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r dist/. /tmp/pages-repo/
+          cd /tmp/pages-repo
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to deploy"
+          else
+            git commit -m "Deploy built app from Portfolio-manager-v2 @ ${SOURCE_SHA:0:7}"
+            git push origin main
+          fi
